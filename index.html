@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Raximov — Buxgalter · 1C · Soliq & Bojxona mutaxassisi</title>
+<meta name="description" content="Zaxiriddin Raximov — 1C:Buxgalteriya, soliq, bojxona va TIF hisobi bo'yicha mutaxassis. Korxonangiz hisobini tartibga solaman va avtomatlashtiraman.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EAEEEA;
+    --paper-2:#F6F8F5;
+    --card:#FBFCFA;
+    --ink:#15211B;
+    --ink-soft:#46564C;
+    --green:#1B6B45;
+    --green-deep:#0C3A26;
+    --green-line:#1f7d52;
+    --red:#B23A2E;
+    --brass:#B5852F;
+    --line:#CBD4CD;
+    --line-2:#9DAFA3;
+    --maxw:1140px;
+    --r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Inter",system-ui,sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    /* ruled ledger paper */
+    background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(157,175,163,.25) 31px, rgba(157,175,163,.25) 32px);
+  }
+  ::selection{background:var(--green);color:#fff}
+  a{color:inherit;text-decoration:none}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+  h1,h2,h3,.disp{font-family:"Bricolage Grotesque",sans-serif;line-height:1.04;letter-spacing:-.02em}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+  /* ---------- account marker / eyebrow ---------- */
+  .acct{
+    display:inline-flex;align-items:center;gap:10px;
+    font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:500;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--green);
+    border:1px solid var(--line-2);border-radius:999px;
+    padding:6px 14px;background:var(--paper-2);
+  }
+  .acct b{color:var(--ink);font-weight:600}
+  .acct .dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+
+  /* ---------- loader ---------- */
+  #loader{
+    position:fixed;inset:0;z-index:200;background:var(--green-deep);color:#dfeee6;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+    transition:opacity .6s ease, visibility .6s ease;
+  }
+  #loader.done{opacity:0;visibility:hidden}
+  #loader .lmark{font-family:"Bricolage Grotesque";font-weight:800;font-size:clamp(28px,6vw,46px);letter-spacing:-.03em}
+  #loader .lmark .k{color:var(--brass)}
+  #loader .lbar{width:min(280px,70vw);height:3px;background:rgba(255,255,255,.18);border-radius:2px;overflow:hidden}
+  #loader .lfill{height:100%;width:0;background:var(--brass);transition:width .2s linear}
+  #loader .lcap{font-family:"IBM Plex Mono",monospace;font-size:12px;letter-spacing:.12em;opacity:.8}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky;top:0;z-index:90;background:rgba(234,238,234,.86);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{font-family:"Bricolage Grotesque";font-weight:800;font-size:20px;letter-spacing:-.03em;display:flex;align-items:center;gap:9px}
+  .brand .tk{display:inline-grid;grid-template-columns:1fr 1fr;font-family:"IBM Plex Mono";font-size:9px;font-weight:600;line-height:1;border:1.5px solid var(--ink);border-radius:5px;overflow:hidden}
+  .brand .tk span{padding:3px 4px}
+  .brand .tk .d{background:var(--ink);color:var(--paper)}
+  .brand b{color:var(--green)}
+  .navlinks{display:flex;gap:6px;align-items:center}
+  .navlinks a{font-size:14px;color:var(--ink-soft);padding:8px 12px;border-radius:8px;font-weight:500;transition:.2s}
+  .navlinks a:hover{color:var(--ink);background:var(--paper-2)}
+  .navlinks a.cta{background:var(--green);color:#fff;font-weight:600}
+  .navlinks a.cta:hover{background:var(--green-deep)}
+  .burger{display:none;border:1px solid var(--line-2);background:var(--paper-2);border-radius:9px;width:42px;height:38px;cursor:pointer;flex-direction:column;gap:4px;align-items:center;justify-content:center}
+  .burger span{width:18px;height:2px;background:var(--ink);border-radius:2px;transition:.25s}
+  .burger.open span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+  .burger.open span:nth-child(2){opacity:0}
+  .burger.open span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+  .mobnav{display:none}
+
+  /* ---------- hero ---------- */
+  .hero{padding:62px 0 30px}
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:52px;align-items:center}
+  .hero h1{font-size:clamp(34px,5.4vw,62px);font-weight:800;margin:22px 0 18px}
+  .hero h1 .u{color:var(--green);position:relative;white-space:nowrap}
+  .hero p.lead{font-size:clamp(16px,1.9vw,19px);color:var(--ink-soft);max-width:46ch}
+  .hero .btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+  .btn{display:inline-flex;align-items:center;gap:9px;font-weight:600;font-size:15px;padding:14px 22px;border-radius:11px;cursor:pointer;border:1px solid transparent;transition:.2s}
+  .btn-pri{background:var(--green);color:#fff}
+  .btn-pri:hover{background:var(--green-deep);transform:translateY(-2px)}
+  .btn-sec{background:transparent;color:var(--ink);border-color:var(--line-2)}
+  .btn-sec:hover{background:var(--paper-2);border-color:var(--ink)}
+
+  /* provodka card */
+  .ledger-card{
+    background:var(--green-deep);color:#e6f1ea;border-radius:18px;padding:26px;
+    box-shadow:0 24px 60px -28px rgba(12,58,38,.7);border:1px solid #1f5a3d;position:relative;
+  }
+  .ledger-card .lc-top{display:flex;justify-content:space-between;align-items:center;font-family:"IBM Plex Mono";font-size:11.5px;letter-spacing:.1em;color:#8fc3a8;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:12px;margin-bottom:6px}
+  .lc-head{display:grid;grid-template-columns:1fr auto auto;gap:10px;font-family:"IBM Plex Mono";font-size:11px;letter-spacing:.08em;color:#7fb89d;padding:9px 0 7px}
+  .lc-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid rgba(255,255,255,.09);font-size:14.5px}
+  .lc-row .acc{font-family:"IBM Plex Mono";font-weight:600}
+  .lc-row .acc small{display:block;font-family:"Inter";font-weight:400;font-size:11.5px;color:#9fcbb4;letter-spacing:0}
+  .lc-row .dt,.lc-row .kt{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;text-align:right;min-width:96px}
+  .lc-row .kt{color:#bfe0ce}
+  .lc-row .dt{color:#fff}
+  .lc-total{display:grid;grid-template-columns:1fr auto auto;gap:10px;padding:13px 0 4px;border-top:2px solid rgba(255,255,255,.3);margin-top:4px;font-family:"IBM Plex Mono";font-weight:600}
+  .lc-total .lbl{color:#8fc3a8;letter-spacing:.08em;font-size:12px;align-self:center}
+  .lc-total .dt,.lc-total .kt{text-align:right;min-width:96px;font-variant-numeric:tabular-nums}
+  .lc-balance{margin-top:16px;display:flex;align-items:center;gap:10px;background:rgba(45,160,105,.16);border:1px solid rgba(120,210,165,.4);border-radius:10px;padding:11px 14px;font-size:13.5px;color:#d6f0e2}
+  .lc-balance .chk{width:22px;height:22px;border-radius:50%;background:#2da069;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 auto;transform:scale(0)}
+  .lc-balance.show .chk{transform:scale(1);transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+
+  /* ---------- marquee ---------- */
+  .marquee{border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--paper-2);overflow:hidden;margin-top:34px}
+  .mtrack{display:flex;white-space:nowrap;will-change:transform;animation:scroll 34s linear infinite}
+  .marquee:hover .mtrack{animation-play-state:paused}
+  .mtrack span{display:inline-flex;align-items:center;font-family:"Bricolage Grotesque";font-weight:600;font-size:17px;color:var(--ink);padding:16px 0}
+  .mtrack span i{color:var(--green);font-style:normal;padding:0 22px;font-family:"IBM Plex Mono";font-size:13px}
+  @keyframes scroll{to{transform:translateX(-50%)}}
+
+  /* ---------- sections ---------- */
+  section{padding:78px 0}
+  .sec-h{max-width:600px;margin-bottom:44px}
+  .sec-h h2{font-size:clamp(27px,3.6vw,42px);font-weight:700;margin:18px 0 14px}
+  .sec-h p{color:var(--ink-soft);font-size:16.5px}
+
+  /* about */
+  #about{background:var(--paper-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .about-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+  .about-grid p{color:var(--ink-soft);margin-bottom:16px;font-size:16px}
+  .about-grid strong{color:var(--ink);font-weight:600}
+  .timeline{position:relative;padding-left:26px}
+  .timeline::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line-2)}
+  .tl-item{position:relative;padding-bottom:26px}
+  .tl-item:last-child{padding-bottom:0}
+  .tl-item::before{content:"";position:absolute;left:-26px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--paper-2);border:2.5px solid var(--green)}
+  .tl-item .yr{font-family:"IBM Plex Mono";font-size:12.5px;color:var(--green);font-weight:600;letter-spacing:.04em}
+  .tl-item h4{font-family:"Bricolage Grotesque";font-size:17px;font-weight:700;margin:3px 0 5px}
+  .tl-item p{font-size:14px;color:var(--ink-soft);margin:0}
+
+  /* services */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;transition:.25s;position:relative;overflow:hidden}
+  .card::before{content:attr(data-acc);position:absolute;top:16px;right:18px;font-family:"IBM Plex Mono";font-size:12px;color:var(--line-2);font-weight:500}
+  .card:hover{transform:translateY(-4px);border-color:var(--green);box-shadow:0 18px 40px -26px rgba(12,58,38,.45)}
+  .card .ic{width:46px;height:46px;border-radius:11px;background:var(--green-deep);color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;margin-bottom:16px}
+  .card h3{font-size:18.5px;font-weight:700;margin-bottom:8px}
+  .card p{font-size:14.5px;color:var(--ink-soft)}
+
+  /* demo */
+  #demo{background:var(--green-deep);color:#e6f1ea;border-top:1px solid var(--green-line);border-bottom:1px solid var(--green-line)}
+  #demo .acct{background:rgba(255,255,255,.06);color:#a8d8bf;border-color:rgba(255,255,255,.25)}
+  #demo .acct b{color:#fff}
+  #demo .acct .dot{background:var(--brass)}
+  #demo .sec-h h2{color:#fff}
+  #demo .sec-h p{color:#a9cdba}
+  .calc{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:30px}
+  .calc .fld{margin-bottom:20px}
+  .calc label{display:block;font-family:"IBM Plex Mono";font-size:12px;letter-spacing:.06em;color:#9fcbb4;margin-bottom:8px;text-transform:uppercase}
+  .calc input[type=number]{width:100%;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.2);border-radius:10px;color:#fff;font-family:"IBM Plex Mono";font-size:22px;font-weight:500;padding:14px 16px;outline:none;transition:.2s}
+  .calc input[type=number]:focus{border-color:var(--brass);background:rgba(0,0,0,.32)}
+  .seg{display:flex;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:4px;gap:4px}
+  .seg button{flex:1;border:none;background:transparent;color:#a9cdba;font-family:"Inter";font-weight:600;font-size:13.5px;padding:10px;border-radius:7px;cursor:pointer;transition:.2s}
+  .seg button.on{background:var(--brass);color:#1c1203}
+  .calc .out{background:rgba(0,0,0,.28);border-radius:14px;padding:6px 22px 14px;border:1px solid rgba(255,255,255,.12)}
+  .out-row{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+  .out-row:last-child{border-bottom:none}
+  .out-row .ol{font-size:14px;color:#a9cdba}
+  .out-row .ov{font-family:"IBM Plex Mono";font-variant-numeric:tabular-nums;font-size:19px;font-weight:500}
+  .out-row.big .ol{color:#fff;font-weight:600}
+  .out-row.big .ov{font-size:27px;color:var(--brass)}
+  .calc .note{font-size:12.5px;color:#7fb89d;margin-top:14px;font-family:"IBM Plex Mono"}
+
+  /* stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px 22px;text-align:left}
+  .stat .sv{font-family:"Bricolage Grotesque";font-weight:800;font-size:clamp(32px,4.4vw,46px);color:var(--green);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .stat .sv .plus{color:var(--brass)}
+  .stat .sl{font-size:13.5px;color:var(--ink-soft);margin-top:6px}
+
+  /* portfolio */
+  #work{background:var(--paper-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .pf{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .pf-item{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:10px;transition:.25s;position:relative}
+  .pf-item:hover{transform:translateY(-4px);box-shadow:0 18px 40px -26px rgba(12,58,38,.4);border-color:var(--line-2)}
+  .pf-item .tag{font-family:"IBM Plex Mono";font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--green);font-weight:600}
+  .pf-item h3{font-size:17.5px;font-weight:700}
+  .pf-item p{font-size:14px;color:var(--ink-soft);margin-top:auto}
+  .pf-item .st{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-family:"IBM Plex Mono";color:var(--ink-soft);margin-top:4px}
+  .pf-item .st .d{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .nowline{margin-top:34px;font-size:14.5px;color:var(--ink-soft);border-left:3px solid var(--green);padding:6px 0 6px 16px}
+  .nowline b{color:var(--ink);font-weight:600}
+
+  /* channel */
+  .ch-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:stretch}
+  .ch-main{background:var(--green-deep);color:#e6f1ea;border-radius:18px;padding:34px;display:flex;flex-direction:column;justify-content:center}
+  .ch-main .h{font-family:"IBM Plex Mono";font-size:12px;letter-spacing:.1em;color:#8fc3a8;text-transform:uppercase}
+  .ch-main h3{font-size:25px;font-weight:700;margin:10px 0 12px}
+  .ch-main p{color:#a9cdba;font-size:15px;margin-bottom:20px}
+  .ch-main .gobtn{align-self:flex-start;background:var(--brass);color:#1c1203;font-weight:700;padding:12px 22px;border-radius:10px;font-size:14.5px;display:inline-flex;gap:8px;align-items:center;transition:.2s}
+  .ch-main .gobtn:hover{transform:translateY(-2px)}
+  .ch-side{display:flex;flex-direction:column;gap:14px}
+  .ch-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;gap:14px;align-items:flex-start}
+  .ch-card .ci{font-size:24px;flex:0 0 auto}
+  .ch-card b{font-weight:700;display:block;margin-bottom:3px}
+  .ch-card span{font-size:13.5px;color:var(--ink-soft)}
+
+  /* contact */
+  #contact{background:var(--green-deep);color:#e6f1ea;text-align:center;border-top:1px solid var(--green-line)}
+  #contact .acct{background:rgba(255,255,255,.06);color:#a8d8bf;border-color:rgba(255,255,255,.25);margin:0 auto}
+  #contact .acct b{color:#fff}
+  #contact .acct .dot{background:var(--brass)}
+  #contact h2{font-size:clamp(28px,4vw,46px);font-weight:800;margin:20px 0 14px;color:#fff}
+  #contact p.lead{color:#a9cdba;font-size:17px;max-width:48ch;margin:0 auto 34px}
+  .contacts{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+  .cbtn{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:15px 22px;font-weight:600;font-size:15px;color:#fff;transition:.2s}
+  .cbtn:hover{background:rgba(255,255,255,.14);transform:translateY(-2px);border-color:var(--brass)}
+  .cbtn .ci{font-size:18px}
+  .cbtn small{display:block;font-weight:400;font-size:12px;color:#9fcbb4;font-family:"IBM Plex Mono"}
+  .formula{margin-top:40px;font-family:"IBM Plex Mono";font-size:13px;color:#7fb89d}
+  .formula b{color:var(--brass)}
+
+  footer{background:#081f15;color:#7fb89d;text-align:center;padding:30px 24px;font-size:13px;font-family:"IBM Plex Mono"}
+  footer b{color:#cfe6da;font-family:"Bricolage Grotesque"}
+
+  /* reveal */
+  .rv{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+  .rv.in{opacity:1;transform:none}
+
+  /* ---------- responsive ---------- */
+  @media(max-width:960px){
+    .hero-grid{grid-template-columns:1fr;gap:36px}
+    .about-grid{grid-template-columns:1fr;gap:38px}
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .pf{grid-template-columns:repeat(2,1fr)}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .calc{grid-template-columns:1fr}
+    .ch-grid{grid-template-columns:1fr}
+  }
+  @media(max-width:680px){
+    body{background-image:none}
+    .navlinks{display:none}
+    .burger{display:flex}
+    .mobnav{display:none;position:absolute;top:64px;left:0;right:0;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 24px 18px;flex-direction:column;gap:4px}
+    .mobnav.open{display:flex}
+    .mobnav a{padding:12px 8px;border-radius:8px;font-weight:500;font-size:15px;border-bottom:1px solid var(--line)}
+    .mobnav a.cta{background:var(--green);color:#fff;text-align:center;margin-top:8px;border:none}
+    section{padding:56px 0}
+    .cards,.pf,.stats{grid-template-columns:1fr}
+    .calc{padding:20px}
+    .ledger-card{padding:20px}
+    .lc-row .acc small{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+    .rv{opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="lmark">RAXIMOV<span class="k">·БУХ</span></div>
+  <div class="lbar"><div class="lfill" id="lfill"></div></div>
+  <div class="lcap" id="lcap">=BALANS_OCHILMOQDA( 0% )</div>
+</div>
+
+<header>
+  <div class="wrap nav">
+    <a href="#top" class="brand">
+      <span class="tk"><span class="d">Дт</span><span>Кт</span></span>
+      Raximov<b>·</b>bux
+    </a>
+    <nav class="navlinks">
+      <a href="#about">Men haqimda</a>
+      <a href="#services">Xizmatlar</a>
+      <a href="#demo">Hisoblagich</a>
+      <a href="#work">Loyihalar</a>
+      <a href="#channel">Kanal</a>
+      <a href="#contact" class="cta">Bog'lanish</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Menyu"><span></span><span></span><span></span></button>
+  </div>
+  <nav class="mobnav" id="mobnav">
+    <a href="#about">Men haqimda</a>
+    <a href="#services">Xizmatlar</a>
+    <a href="#demo">Hisoblagich</a>
+    <a href="#work">Loyihalar</a>
+    <a href="#channel">Kanal</a>
+    <a href="#contact" class="cta">Bog'lanish</a>
+  </nav>
+</header>
+
+<span id="top"></span>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="acct"><span class="dot"></span>1C · Soliq · Bojxona · Avtomatlashtirish</span>
+      <h1>Salom, men Raximov. Buxgalteriyangiz <span class="u">muvozanatda</span> bo'ladi.</h1>
+      <p class="lead">Mening ishim shunchaki hisobot to'ldirish emas — 1C, soliq va bojxona jarayonlarini bir zanjirga bog'lab, korxonangiz raqamlarini tartibga solaman va takrorlanadigan ishlarni avtomatlashtirib vaqtingizni tejayman.</p>
+      <div class="btns">
+        <a href="https://t.me/Raximov_bux_dek" class="btn btn-pri" target="_blank" rel="noopener">Telegramda yozish →</a>
+        <a href="#demo" class="btn btn-sec">Jonli hisoblagichni sinash</a>
+      </div>
+    </div>
+    <div class="ledger-card" id="provodka">
+      <div class="lc-top"><span>PROVODKA · 2026</span><span>so'm</span></div>
+      <div class="lc-head"><span>Hisob / Schyot</span><span>Дт</span><span>Кт</span></div>
+      <div class="lc-row">
+        <span class="acc">2010 <small>Tovarlar</small></span>
+        <span class="dt num" data-to="48 000 000">0</span>
+        <span class="kt num">—</span>
+      </div>
+      <div class="lc-row">
+        <span class="acc">6010 <small>Yetkazib beruvchilar</small></span>
+        <span class="dt num">—</span>
+        <span class="kt num" data-to="48 000 000">0</span>
+      </div>
+      <div class="lc-total">
+        <span class="lbl">JAMI</span>
+        <span class="dt num" data-to="48 000 000">0</span>
+        <span class="kt num" data-to="48 000 000">0</span>
+      </div>
+      <div class="lc-balance" id="lbal">
+        <span class="chk">✓</span>
+        <span>Debet = Kredit — provodka muvozanatda</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="marquee">
+    <div class="mtrack" id="mtrack">
+      <span>1C:Buxgalteriya 3.0<i>·</i>QQS & Daromad solig'i<i>·</i>Bojxona / TIF<i>·</i>BHMS standartlari<i>·</i>Telegram botlar<i>·</i>Web platformalar<i>·</i>Konfigurator<i>·</i>Hisobotlar<i>·</i></span>
+      <span>1C:Buxgalteriya 3.0<i>·</i>QQS & Daromad solig'i<i>·</i>Bojxona / TIF<i>·</i>BHMS standartlari<i>·</i>Telegram botlar<i>·</i>Web platformalar<i>·</i>Konfigurator<i>·</i>Hisobotlar<i>·</i></span>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="wrap">
+    <div class="about-grid">
+      <div class="rv">
+        <span class="acct"><b>0100</b> — Men haqimda</span>
+        <h2 style="font-family:'Bricolage Grotesque';font-size:clamp(27px,3.6vw,42px);font-weight:700;margin:18px 0 18px">Buxgalteriyadan — avtomatlashtirishgacha</h2>
+        <p>Yillar davomida O'zbekiston korxonalari uchun buxgalteriya hisobini yuritaman: <strong>1C:Buxgalteriya 3.0</strong> da kunlik operatsiyalardan tortib soliq hisobotlarigacha. Soliq kodeksi, bojxona qoidalari va <strong>BHMS</strong> standartlarini amaliyotda qo'llayman.</p>
+        <p>Mening yondashuvim — tayyor shablon emas, <strong>korxonangizning real jarayoniga moslangan tizim</strong>. Hujjat kiritishdan tayyor hisobotgacha hammasi bog'langan zanjirda ishlaydi.</p>
+        <p>Bundan tashqari <strong>Trast Broker</strong> jamoasi bilan ishlayman va <strong>@buxgalteriyabojxona</strong> Telegram kanalida buxgalterlar uchun soliq, bojxona va 1C bo'yicha amaliy bilim ulashaman.</p>
+      </div>
+      <div class="timeline rv">
+        <div class="tl-item">
+          <div class="yr">BOSHLANISH</div>
+          <h4>Buxgalter — moliyaviy hisob asoslari</h4>
+          <p>Birlamchi hujjatlar, provodkalar va hisobot bilan ishlash — fundament shu yerda qurilgan.</p>
+        </div>
+        <div class="tl-item">
+          <div class="yr">RIVOJLANISH</div>
+          <h4>Soliq, bojxona va TIF mutaxassisi</h4>
+          <p>QQS, daromad solig'i, import-eksport hisobi va bojxona rasmiylashtiruvi bo'yicha amaliy ish.</p>
+        </div>
+        <div class="tl-item">
+          <div class="yr">HOZIR</div>
+          <h4>1C avtomatlashtirish & raqamli vositalar</h4>
+          <p>1C konfigurator, Telegram botlar va web ilovalar orqali buxgalteriya jarayonlarini avtomatlashtirish.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services">
+  <div class="wrap">
+    <div class="sec-h rv">
+      <span class="acct"><b>0200</b> — Xizmatlar</span>
+      <h2>Nima bilan yordam bera olaman?</h2>
+      <p>Kunlik hisob yuritishdan to'liq avtomatlashtirilgan tizimlargacha — hammasi bir joyda.</p>
+    </div>
+    <div class="cards">
+      <div class="card rv" data-acc="1С"><div class="ic">📒</div><h3>1C:Buxgalteriya yuritish</h3><p>1C:Buxgalteriya 3.0 da hisobni to'liq yuritish, sozlash, baza tartibga solish va xatolarni tuzatish.</p></div>
+      <div class="card rv" data-acc="QQS"><div class="ic">🧾</div><h3>Soliq va hisobot</h3><p>QQS, daromad va aylanma solig'i hisob-kitobi, soliq hisobotlarini to'g'ri va o'z vaqtida topshirish.</p></div>
+      <div class="card rv" data-acc="ТИФ"><div class="ic">🌍</div><h3>Bojxona & TIF hisobi</h3><p>Import-eksport operatsiyalari, valyuta kursi farqlari va bojxona rasmiylashtiruvining buxgalteriya aksi.</p></div>
+      <div class="card rv" data-acc="БОТ"><div class="ic">🤖</div><h3>Avtomatlashtirish</h3><p>Telegram botlar, web ilovalar va Google Sheets tizimlari — hisob-kitoblarni avtomatik bajaradi.</p></div>
+      <div class="card rv" data-acc="EXT"><div class="ic">⚙️</div><h3>1C kengaytmalari</h3><p>Konfigurator orqali maxsus kengaytmalar (расширение): hujjatlarni PDF/Excel'da jo'natish va integratsiyalar.</p></div>
+      <div class="card rv" data-acc="EDU"><div class="ic">🎓</div><h3>O'quv & maslahat</h3><p>Yosh buxgalterlar uchun hisoblar rejasi, amaliy darslar va kanal orqali bepul bilim ulashish.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo">
+  <div class="wrap">
+    <div class="sec-h rv">
+      <span class="acct"><span class="dot"></span><b>0300</b> — Jonli hisoblagich</span>
+      <h2>QQS'ni o'zingiz hisoblab ko'ring</h2>
+      <p>Summani kiriting — soliq, sof qiymat va jami bir zumda qayta hisoblanadi. Real botlarimda xuddi shunday, faqat o'nlab formulalar bilan ishlaydi.</p>
+    </div>
+    <div class="calc rv">
+      <div>
+        <div class="fld">
+          <label>Summa (so'm)</label>
+          <input type="number" id="amount" value="48000000" min="0" step="100000" inputmode="numeric">
+        </div>
+        <div class="fld">
+          <label>QQS stavkasi</label>
+          <div class="seg" id="rate">
+            <button data-r="12" class="on">12%</button>
+            <button data-r="0">0%</button>
+            <button data-r="20">20%</button>
+          </div>
+        </div>
+        <div class="fld">
+          <label>Summa turi</label>
+          <div class="seg" id="mode">
+            <button data-m="incl" class="on">QQS ichida</button>
+            <button data-m="excl">QQS ustiga</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="out">
+          <div class="out-row"><span class="ol">QQS'siz qiymat (baza)</span><span class="ov num" id="oBase">—</span></div>
+          <div class="out-row"><span class="ol">QQS summasi</span><span class="ov num" id="oVat">—</span></div>
+          <div class="out-row big"><span class="ol">Jami (QQS bilan)</span><span class="ov num" id="oTotal">—</span></div>
+        </div>
+        <div class="note" id="oNote">Дт 4010 · Кт 6410 — QQS provodkasi</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat rv"><div class="sv"><span class="cnt" data-to="8">0</span><span class="plus">+</span></div><div class="sl">yillik buxgalteriya tajribasi</div></div>
+      <div class="stat rv"><div class="sv"><span class="cnt" data-to="12">0</span><span class="plus">+</span></div><div class="sl">qurilgan bot / ilova / tizim</div></div>
+      <div class="stat rv"><div class="sv"><span class="cnt" data-to="500">0</span><span class="plus">+</span></div><div class="sl">kanal obunachilari va buxgalterlar</div></div>
+      <div class="stat rv"><div class="sv"><span class="cnt" data-to="100">0</span><span class="plus">+</span></div><div class="sl">soliq & bojxona savoliga javob</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- WORK -->
+<section id="work">
+  <div class="wrap">
+    <div class="sec-h rv">
+      <span class="acct"><b>0400</b> — Loyihalar</span>
+      <h2>Loyihalarim — hisobot emas, tizim</h2>
+      <p>Har bir loyiha — buxgalterlarning real ishini yengillashtiradigan amaliy vosita.</p>
+    </div>
+    <div class="pf">
+      <div class="pf-item rv"><span class="tag">Web platforma</span><h3>Trast Broker — moliyaviy boshqaruv tizimi</h3><p>Kirim, bank to'lovlari, soliqlar, oyliklar va solishtiruvni bir joyda yuritadigan web platforma.</p><span class="st"><span class="d"></span>Ishlamoqda</span></div>
+      <div class="pf-item rv"><span class="tag">Android ilova</span><h3>«Buxgalteriya hisobi» ilovasi</h3><p>Yosh buxgalterlar uchun O'zbekiston hisoblar rejasini o'rgatuvchi ilova — test rejimi bilan.</p><span class="st"><span class="d"></span>Google Play uchun tayyor</span></div>
+      <div class="pf-item rv"><span class="tag">Telegram bot</span><h3>Hisoblagich bot</h3><p>Otpusk, bolnichniy, bojxona to'lovlari va overtime — labor va soliq formulalari asosida avtomatik hisob.</p><span class="st"><span class="d"></span>@buxgalteriyabojxona</span></div>
+      <div class="pf-item rv"><span class="tag">1C kengaytma</span><h3>1C → Telegram jo'natish</h3><p>Har qanday 1C hujjatini PDF yoki Excel ko'rinishida to'g'ridan-to'g'ri Telegram'ga jo'natuvchi kengaytma.</p><span class="st"><span class="d"></span>Расширение</span></div>
+      <div class="pf-item rv"><span class="tag">Avtomatlashtirish</span><h3>Ovozdan-matnga bot</h3><p>Ovozli xabarni matnga aylantirib, Google Sheets'ga saqlovchi bot — eslatmalar va hisob uchun.</p><span class="st"><span class="d"></span>Cloud + Sheets</span></div>
+      <div class="pf-item rv"><span class="tag">Ma'lumotnoma</span><h3>Milliy hisoblar rejasi — interaktiv</h3><p>O'zbekiston hisoblar rejasining interaktiv qo'llanmasi — kanal va o'quvchilar uchun.</p><span class="st"><span class="d"></span>HTML vosita</span></div>
+    </div>
+    <p class="nowline rv"><b>Hozir ishlayotgan yo'nalishlarim:</b> 1C integratsiyalari · import-eksport hisobini avtomatlashtirish · buxgalterlar uchun o'quv vositalari</p>
+  </div>
+</section>
+
+<!-- CHANNEL -->
+<section id="channel">
+  <div class="wrap">
+    <div class="sec-h rv">
+      <span class="acct"><b>0500</b> — Bepul bilim</span>
+      <h2>Telegram'da buxgalterlar uchun</h2>
+      <p>Soliq, bojxona va 1C bo'yicha amaliy bilimlarni hamjamiyat bilan beminnat ulashaman.</p>
+    </div>
+    <div class="ch-grid">
+      <div class="ch-main rv">
+        <span class="h">Telegram kanal</span>
+        <h3>@buxgalteriyabojxona</h3>
+        <p>Buxgalteriya va Bojxona — soliq yangiliklari, 1C maslahatlari, hisob-kitob misollari va real savollarga javoblar.</p>
+        <a class="gobtn" href="https://t.me/buxgalteriyabojxona" target="_blank" rel="noopener">Kanalga o'tish →</a>
+      </div>
+      <div class="ch-side rv">
+        <div class="ch-card"><span class="ci">🧮</span><div><b>Amaliy misollar</b><span>QQS, bojxona va oylik hisob-kitobi real raqamlar bilan tushuntiriladi.</span></div></div>
+        <div class="ch-card"><span class="ci">⚖️</span><div><b>Soliq qoidalari</b><span>Soliq kodeksi va farmonlardagi o'zgarishlar oddiy tilda tahlil qilinadi.</span></div></div>
+        <div class="ch-card"><span class="ci">💬</span><div><b>Savol-javob</b><span>Buxgalterlarning real savollariga tez va aniq javoblar.</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="wrap">
+    <span class="acct"><span class="dot"></span><b>0600</b> — Aloqa</span>
+    <h2>Keling, hisobingizni tartibga solamiz</h2>
+    <p class="lead">Savolingiz bormi yoki 1C / soliq bo'yicha yordam kerakmi? Qulay usulda yozing — tez javob beraman.</p>
+    <div class="contacts">
+      <a class="cbtn" href="https://t.me/Raximov_bux_dek" target="_blank" rel="noopener"><span class="ci">✈️</span><span>Telegram<small>@Raximov_bux_dek</small></span></a>
+      <a class="cbtn" href="https://t.me/buxgalteriyabojxona" target="_blank" rel="noopener"><span class="ci">📢</span><span>Kanal<small>@buxgalteriyabojxona</small></span></a>
+      <a class="cbtn" href="tel:+998000000000"><span class="ci">📞</span><span>Telefon<small>+998 __ ___ __ __</small></span></a>
+    </div>
+    <div class="formula">=AGAR(tayyor_bo'lsangiz; "Yozing: <b>@Raximov_bux_dek</b>"; "Saytni yana ko'rib chiqing 🙂")</div>
+  </div>
+</section>
+
+<footer>
+  © 2026 <b>Raximov·бух</b> · Buxgalteriya · 1C · Soliq & Bojxona · Barcha huquqlar himoyalangan
+</footer>
+
+<script>
+(function(){
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---- loader ---- */
+  var loader=document.getElementById('loader'), fill=document.getElementById('lfill'), cap=document.getElementById('lcap');
+  function finishLoad(){ loader.classList.add('done'); startReveal(); animateProvodka(); }
+  if(reduce){ if(fill)fill.style.width='100%'; setTimeout(finishLoad,250); }
+  else{
+    var p=0;
+    var t=setInterval(function(){
+      p+=Math.random()*16+6; if(p>=100){p=100;clearInterval(t);}
+      fill.style.width=p+'%';
+      cap.textContent='=BALANS_OCHILMOQDA( '+Math.round(p)+'% )';
+      if(p>=100) setTimeout(finishLoad,360);
+    },130);
+  }
+
+  /* ---- mobile nav ---- */
+  var burger=document.getElementById('burger'), mob=document.getElementById('mobnav');
+  burger.addEventListener('click',function(){burger.classList.toggle('open');mob.classList.toggle('open');});
+  mob.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){burger.classList.remove('open');mob.classList.remove('open');});});
+
+  /* ---- reveal ---- */
+  function startReveal(){
+    var els=document.querySelectorAll('.rv');
+    if(reduce || !('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in');});return;}
+    var io=new IntersectionObserver(function(en){
+      en.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add('in'); if(e.target.querySelector('.cnt'))countUp(e.target); io.unobserve(e.target);} });
+    },{threshold:.18});
+    els.forEach(function(e){io.observe(e);});
+  }
+
+  /* ---- count up ---- */
+  function countUp(scope){
+    scope.querySelectorAll('.cnt').forEach(function(el){
+      var to=+el.getAttribute('data-to'), d=1100, s=null;
+      if(reduce){el.textContent=to;return;}
+      function step(ts){ if(!s)s=ts; var pr=Math.min((ts-s)/d,1); el.textContent=Math.round(to*(1-Math.pow(1-pr,3))); if(pr<1)requestAnimationFrame(step); }
+      requestAnimationFrame(step);
+    });
+  }
+
+  /* ---- provodka animation ---- */
+  function animateProvodka(){
+    var rows=document.querySelectorAll('#provodka [data-to]');
+    rows.forEach(function(el){
+      var to=parseInt(el.getAttribute('data-to').replace(/\s/g,''),10), d=900, s=null;
+      if(reduce){el.textContent=fmt(to);showBal();return;}
+      function step(ts){ if(!s)s=ts; var pr=Math.min((ts-s)/d,1); el.textContent=fmt(Math.round(to*(1-Math.pow(1-pr,3)))); if(pr<1)requestAnimationFrame(step); else showBal(); }
+      requestAnimationFrame(step);
+    });
+  }
+  function showBal(){var b=document.getElementById('lbal');if(b)b.classList.add('show');}
+  function fmt(n){return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+
+  /* ---- QQS calculator ---- */
+  var amount=document.getElementById('amount'), rateBox=document.getElementById('rate'), modeBox=document.getElementById('mode');
+  var oBase=document.getElementById('oBase'), oVat=document.getElementById('oVat'), oTotal=document.getElementById('oTotal'), oNote=document.getElementById('oNote');
+  var rate=12, mode='incl';
+  function seg(box,attr,cb){ box.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ box.querySelectorAll('button').forEach(function(x){x.classList.remove('on');}); b.classList.add('on'); cb(b.getAttribute(attr)); calc(); }); }); }
+  seg(rateBox,'data-r',function(v){rate=+v;});
+  seg(modeBox,'data-m',function(v){mode=v;});
+  function calc(){
+    var a=parseFloat(amount.value)||0, base, vat, total;
+    if(rate===0){base=a;vat=0;total=a;}
+    else if(mode==='incl'){ base=a/(1+rate/100); vat=a-base; total=a; }
+    else { base=a; vat=a*rate/100; total=a+vat; }
+    oBase.textContent=fmt(Math.round(base));
+    oVat.textContent=fmt(Math.round(vat));
+    oTotal.textContent=fmt(Math.round(total));
+    oNote.textContent= rate===0 ? 'QQS qo\u2019llanmaydi (0%)' : 'Дт 4010 · Кт 6410 — QQS '+rate+'%';
+  }
+  amount.addEventListener('input',calc);
+  calc();
+})();
+</script>
+</body>
+</html>
